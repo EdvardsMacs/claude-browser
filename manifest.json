@@ -1,0 +1,43 @@
+{
+  "name": "Claude Browser",
+  "short_name": "Claude Browser",
+  "description": "Din personlige nettleser med innebygd Claude AI — søk i SNL, Wikipedia og få AI-svar",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0ede8",
+  "theme_color": "#D4580A",
+  "lang": "no",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screenshot.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Søk med Claude",
+      "short_name": "Søk",
+      "description": "Start et nytt søk",
+      "url": "/index.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

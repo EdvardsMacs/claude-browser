@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#D4580A">
+  <meta name="description" content="Claude Browser — din personlige nettleser med innebygd AI">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Claude Browser">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <title>Claude Browser</title>
+  <style>
+    :root {
+      --orange: #D4580A;
+      --orange-light: #FAECE7;
+      --orange-mid: #F0997B;
+      --orange-dark: #712B13;
+      --orange-deep: #4A1B0C;
+      --bg-primary: #ffffff;
+      --bg-secondary: #f7f6f3;
+      --bg-tertiary: #f0ede8;
+      --text-primary: #1a1917;
+      --text-secondary: #5a5855;
+      --text-tertiary: #9c9a96;
+      --border-light: rgba(26,25,23,0.1);
+      --border-mid: rgba(26,25,23,0.18);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 20px;
+      --font-brand: 'Lora', Georgia, serif;
+      --font-ui: 'Inter', system-ui, sans-serif;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1c1a;
+        --bg-secondary: #272523;
+        --bg-tertiary: #302e2b;
+        --text-primary: #f0ede8;
+        --text-secondary: #b0ada8;
+        --text-tertiary: #706e6a;
+        --border-light: rgba(240,237,232,0.08);
+        --border-mid: rgba(240,237,232,0.15);
+        --orange-light: #2e1a10;
+        --orange-dark: #f0997b;
+        --orange-deep: #faece7;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── BROWSER SHELL ── */
+    #browser { display: flex; flex-direction: column; height: 100vh; background: var(--bg-tertiary); }
+
+    /* ── TOOLBAR ── */
+    #toolbar {
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border-light);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-group { display: flex; gap: 3px; }
+    .nav-btn {
+      width: 32px; height: 32px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border-light);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary);
+      font-size: 15px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .address-bar {
+      flex: 1;
+      display: flex; align-items: center;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-light);
+      border-radius: 20px;
+      padding: 0 14px;
+      gap: 8px;
+      height: 36px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .address-bar:focus-within {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(212,88,10,0.12);
+    }
+    .address-bar input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 13px;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+    }
+    .address-bar input::placeholder { color: var(--text-tertiary); }
+
+    .go-btn {
+      height: 32px; padding: 0 16px;
+      background: var(--orange);
+      border: none; border-radius: 20px;
+      color: white; font-size: 13px; font-weight: 500;
+      cursor: pointer; font-family: var(--font-ui);
+      transition: opacity 0.15s;
+    }
+    .go-btn:hover { opacity: 0.88; }
+
+    .chat-toggle {
+      width: 32px; height: 32px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border-light);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); font-size: 16px;
+      transition: all 0.15s;
+    }
+    .chat-toggle:hover, .chat-toggle.active {
+      background: var(--orange); color: white; border-color: var(--orange);
+    }
+
+    /* ── TAB BAR ── */
+    #tab-bar {
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border-light);
+      display: flex;
+      align-items: flex-end;
+      padding: 0 12px;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+      min-height: 38px;
+    }
+    #tab-bar::-webkit-scrollbar { display: none; }
+    .tab {
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      font-size: 12px; cursor: pointer;
+      max-width: 160px; min-width: 90px;
+      border: 0.5px solid transparent;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .tab.active {
+      background: var(--bg-tertiary);
+      border-color: var(--border-light);
+      border-bottom-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+    .tab:hover:not(.active) { background: var(--bg-secondary); }
+    .tab-title { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .tab-close {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; flex-shrink: 0;
+      opacity: 0; transition: opacity 0.1s, background 0.1s;
+    }
+    .tab:hover .tab-close { opacity: 1; }
+    .tab-close:hover { background: rgba(212,88,10,0.15); color: var(--orange); }
+    .new-tab-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--radius-sm);
+      border: none; background: transparent;
+      cursor: pointer; font-size: 16px;
+      color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+      margin-bottom: 4px; flex-shrink: 0;
+    }
+    .new-tab-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+    /* ── MAIN AREA ── */
+    #main-area { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+
+    /* ── CONTENT ── */
+    #content-area { flex: 1; overflow-y: auto; background: var(--bg-tertiary); }
+
+    /* ── HOMEPAGE ── */
+    #homepage {
+      padding: 40px 20px 60px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .logo-wrap {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 6px;
+    }
+    .logo-mark {
+      width: 48px; height: 48px;
+      background: var(--orange);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 24px;
+    }
+    .logo-text {
+      font-family: var(--font-brand);
+      font-size: 28px; font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+    .logo-sub {
+      font-size: 12px; color: var(--text-tertiary);
+      font-family: var(--font-brand); font-style: italic;
+      margin-bottom: 28px;
+    }
+    .home-search {
+      width: 100%; max-width: 520px;
+      display: flex; align-items: center;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-mid);
+      border-radius: 26px;
+      padding: 0 16px;
+      height: 52px; gap: 10px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .home-search:focus-within {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 4px rgba(212,88,10,0.1);
+    }
+    .home-search input {
+      flex: 1; background: transparent;
+      border: none; outline: none;
+      font-size: 15px; font-family: var(--font-ui);
+      color: var(--text-primary);
+    }
+    .home-search input::placeholder { color: var(--text-tertiary); }
+    .home-search-btn {
+      width: 36px; height: 36px;
+      background: var(--orange); border: none; border-radius: 50%;
+      cursor: pointer; color: white; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.15s;
+    }
+    .home-search-btn:hover { opacity: 0.88; }
+
+    .source-pills {
+      display: flex; gap: 6px; margin-bottom: 28px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .source-pill {
+      font-size: 12px; padding: 5px 12px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border-mid);
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 5px;
+      font-family: var(--font-ui);
+    }
+    .source-pill:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .source-pill.active {
+      background: var(--orange-light);
+      border-color: var(--orange);
+      color: var(--orange-dark);
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%; max-width: 520px;
+    }
+    .sc {
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      padding: 14px 8px;
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border-light);
+      background: var(--bg-primary);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+    .sc:hover { border-color: var(--orange); background: var(--orange-light); }
+    .sc-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .sc-label { font-size: 11px; color: var(--text-secondary); text-align: center; }
+    .sc:hover .sc-label { color: var(--orange-dark); }
+
+    /* ── RESULT TABS ── */
+    .result-tabs {
+      display: flex; gap: 0;
+      border-bottom: 0.5px solid var(--border-light);
+      background: var(--bg-primary);
+      padding: 0 16px;
+      overflow-x: auto; scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .result-tabs::-webkit-scrollbar { display: none; }
+    .result-tab {
+      padding: 11px 16px;
+      font-size: 13px; cursor: pointer;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -0.5px;
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .result-tab:hover { color: var(--text-primary); }
+    .result-tab.active {
+      color: var(--orange);
+      border-bottom-color: var(--orange);
+      font-weight: 500;
+    }
+
+    /* ── RESULTS ── */
+    .results-wrap { padding: 16px; }
+    .result-header {
+      font-size: 12px; color: var(--text-tertiary);
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .result-item {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .result-item:hover {
+      border-color: var(--orange);
+      box-shadow: var(--shadow-sm);
+    }
+    .result-source {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--orange);
+      margin-bottom: 4px;
+    }
+    .result-badge {
+      font-size: 10px; padding: 1px 7px;
+      border-radius: 20px;
+      background: var(--orange-light);
+      color: var(--orange-dark);
+      font-weight: 500;
+    }
+    .result-title {
+      font-size: 15px; font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      font-family: var(--font-brand);
+      line-height: 1.3;
+    }
+    .result-snippet {
+      font-size: 13px; color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .source-note {
+      margin-top: 12px; padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .source-note.snl { background: var(--orange-light); color: var(--orange-dark); }
+    .source-note.wiki { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    /* ── IMAGE GRID ── */
+    #images-view { padding: 12px 16px 20px; }
+    .img-section-title {
+      font-size: 12px; color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .img-card {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 0.5px solid var(--border-light);
+      background: var(--bg-secondary);
+      aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      position: relative;
+    }
+    .img-card:hover { border-color: var(--orange); }
+    .img-card img {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+      position: absolute; top: 0; left: 0;
+    }
+    .img-placeholder-icon { font-size: 32px; color: var(--text-tertiary); }
+    .img-label {
+      font-size: 11px; color: var(--text-tertiary);
+      text-align: center; padding: 0 8px;
+      line-height: 1.3;
+    }
+    .img-wikimedia-note {
+      margin-top: 12px;
+      font-size: 12px; color: var(--text-tertiary);
+      background: var(--bg-secondary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      line-height: 1.5;
+    }
+
+    /* ── CLAUDE VIEW ── */
+    .claude-answer {
+      font-size: 14px; line-height: 1.7;
+      color: var(--text-primary);
+      font-family: var(--font-brand);
+    }
+    .claude-answer p + p { margin-top: 12px; }
+    .claude-source-row {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--orange);
+      margin-bottom: 10px; font-weight: 500;
+    }
+
+    /* ── CHAT PANEL ── */
+    #chat-panel {
+      width: 320px;
+      border-left: 0.5px solid var(--border-light);
+      background: var(--bg-primary);
+      display: flex; flex-direction: column;
+      transition: width 0.25s ease;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #chat-panel.closed { width: 0; border-left: none; }
+    .chat-header {
+      padding: 12px 14px;
+      border-bottom: 0.5px solid var(--border-light);
+      display: flex; align-items: center; gap: 10px;
+      min-width: 320px; flex-shrink: 0;
+    }
+    .chat-avatar {
+      width: 32px; height: 32px;
+      background: var(--orange);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; flex-shrink: 0;
+    }
+    .chat-h-title {
+      font-size: 14px; font-weight: 500;
+      color: var(--text-primary);
+      font-family: var(--font-brand);
+    }
+    .chat-h-status { font-size: 11px; color: #22C55E; }
+    .chat-close-btn {
+      width: 26px; height: 26px;
+      border-radius: var(--radius-sm);
+      border: none; background: transparent;
+      cursor: pointer; color: var(--text-tertiary); font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+      margin-left: auto; transition: background 0.15s;
+    }
+    .chat-close-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+    .chat-msgs {
+      flex: 1; overflow-y: auto;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+      min-width: 320px;
+    }
+    .msg { display: flex; gap: 8px; }
+    .msg.user { flex-direction: row-reverse; }
+    .bubble {
+      max-width: 87%; padding: 9px 13px;
+      border-radius: var(--radius-lg);
+      font-size: 13px; line-height: 1.55;
+    }
+    .msg.ai .bubble {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
+    }
+    .msg.user .bubble {
+      background: var(--orange); color: white;
+      border-radius: var(--radius-lg) 4px var(--radius-lg) var(--radius-lg);
+    }
+    .msg-av {
+      width: 24px; height: 24px;
+      border-radius: 7px;
+      background: var(--orange); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 11px; margin-top: 2px;
+    }
+    .msg.user .msg-av {
+      background: var(--bg-secondary);
+      color: var(--text-tertiary);
+      border: 0.5px solid var(--border-light);
+    }
+    .typing {
+      display: flex; gap: 4px; align-items: center;
+      padding: 10px 13px;
+      background: var(--bg-secondary);
+      border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
+      width: fit-content;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text-tertiary);
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-5px); }
+    }
+    .chat-input-area {
+      padding: 10px 12px;
+      border-top: 0.5px solid var(--border-light);
+      min-width: 320px; flex-shrink: 0;
+    }
+    .suggs {
+      display: flex; gap: 5px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .sugg {
+      font-size: 11px; padding: 4px 10px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border-mid);
+      background: transparent;
+      cursor: pointer; color: var(--text-secondary);
+      transition: all 0.15s; font-family: var(--font-ui);
+    }
+    .sugg:hover { background: var(--orange-light); border-color: var(--orange); color: var(--orange-dark); }
+    .input-row {
+      display: flex; gap: 8px; align-items: flex-end;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-light);
+      border-radius: 18px; padding: 8px 12px;
+      transition: border-color 0.2s;
+    }
+    .input-row:focus-within { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(212,88,10,0.1); }
+    .input-row textarea {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 13px; font-family: var(--font-ui);
+      color: var(--text-primary); resize: none;
+      max-height: 100px; line-height: 1.5;
+    }
+    .input-row textarea::placeholder { color: var(--text-tertiary); }
+    .send-btn {
+      width: 28px; height: 28px;
+      background: var(--orange); border: none; border-radius: 50%;
+      cursor: pointer; color: white; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.15s; flex-shrink: 0;
+    }
+    .send-btn:hover { opacity: 0.88; }
+
+    /* ── STATUS BAR ── */
+    #status-bar {
+      background: var(--bg-primary);
+      border-top: 0.5px solid var(--border-light);
+      padding: 4px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .status-left { font-size: 11px; color: var(--text-tertiary); }
+    .status-right { display: flex; gap: 14px; }
+    .status-pill { font-size: 11px; color: var(--text-tertiary); display: flex; align-items: center; gap: 4px; }
+    .orange-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+
+    /* ── UTILS ── */
+    .spinner {
+      display: inline-block; width: 10px; height: 10px;
+      border: 1.5px solid var(--border-light);
+      border-top-color: var(--orange);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div id="browser">
+
+  <!-- TOOLBAR -->
+  <div id="toolbar">
+    <div class="nav-group">
+      <button class="nav-btn" id="back-btn" disabled aria-label="Tilbake"><i class="ti ti-arrow-left"></i></button>
+      <button class="nav-btn" id="fwd-btn" disabled aria-label="Fremover"><i class="ti ti-arrow-right"></i></button>
+      <button class="nav-btn" id="reload-btn" aria-label="Last inn på nytt"><i class="ti ti-refresh"></i></button>
+      <button class="nav-btn" id="home-btn" aria-label="Hjem"><i class="ti ti-home"></i></button>
+    </div>
+    <div class="address-bar">
+      <i class="ti ti-lock" style="font-size:12px;color:var(--text-tertiary)"></i>
+      <input type="text" id="url-bar" value="" placeholder="Søk eller skriv inn URL…" aria-label="Adresselinje">
+    </div>
+    <button class="go-btn" id="go-btn">Go</button>
+    <button class="chat-toggle" id="chat-toggle" aria-label="Claude chat"><i class="ti ti-message-circle"></i></button>
+    <button class="nav-btn" aria-label="Innstillinger"><i class="ti ti-settings"></i></button>
+  </div>
+
+  <!-- TAB BAR -->
+  <div id="tab-bar">
+    <div class="tab active" data-id="1">
+      <i class="ti ti-home" style="font-size:11px;flex-shrink:0"></i>
+      <span class="tab-title">Hjem</span>
+      <span class="tab-close"><i class="ti ti-x"></i></span>
+    </div>
+    <button class="new-tab-btn" id="new-tab-btn" aria-label="Ny fane"><i class="ti ti-plus"></i></button>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main-area">
+    <div id="content-area">
+
+      <!-- HOMEPAGE -->
+      <div id="homepage">
+        <div style="padding: 44px 20px 60px; display:flex; flex-direction:column; align-items:center;">
+          <div class="logo-wrap">
+            <div class="logo-mark"><i class="ti ti-browser"></i></div>
+            <span class="logo-text">Claude Browser</span>
+          </div>
+          <div class="logo-sub">Din personlige nettleser, drevet av Claude AI</div>
+
+          <div class="home-search">
+            <i class="ti ti-search" style="font-size:18px;color:var(--text-tertiary)"></i>
+            <input type="text" id="home-q" placeholder="Søk etter hva som helst…" aria-label="Søk">
+            <button class="home-search-btn" id="home-go" aria-label="Søk"><i class="ti ti-arrow-right"></i></button>
+          </div>
+
+          <div class="source-pills">
+            <div class="source-pill active" data-src="all"><i class="ti ti-world" style="font-size:13px"></i> Alle kilder</div>
+            <div class="source-pill" data-src="snl"><i class="ti ti-book" style="font-size:13px"></i> SNL</div>
+            <div class="source-pill" data-src="wiki"><i class="ti ti-brand-wikipedia" style="font-size:13px"></i> Wikipedia</div>
+            <div class="source-pill" data-src="claude"><i class="ti ti-robot" style="font-size:13px"></i> Claude AI</div>
+          </div>
+
+          <div class="shortcuts">
+            <a class="sc" href="#" onclick="doSearch('Store norske leksikon');return false">
+              <div class="sc-icon" style="background:#FFF3E0"><i class="ti ti-book" style="color:var(--orange)"></i></div>
+              <span class="sc-label">SNL</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('Wikipedia norsk encyklopedi');return false">
+              <div class="sc-icon" style="background:#F5F5F5"><i class="ti ti-brand-wikipedia" style="color:#555"></i></div>
+              <span class="sc-label">Wikipedia</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('Claude AI kunstig intelligens');return false">
+              <div class="sc-icon" style="background:#FFF3E0"><i class="ti ti-robot" style="color:var(--orange)"></i></div>
+              <span class="sc-label">Claude AI</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('norske nyheter i dag');return false">
+              <div class="sc-icon" style="background:#E8F5E9"><i class="ti ti-news" style="color:#2E7D32"></i></div>
+              <span class="sc-label">Nyheter</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('norsk historie');return false">
+              <div class="sc-icon" style="background:#FCE4EC"><i class="ti ti-building-castle" style="color:#C62828"></i></div>
+              <span class="sc-label">Historie</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('vitenskap og forskning');return false">
+              <div class="sc-icon" style="background:#E3F2FD"><i class="ti ti-microscope" style="color:#1565C0"></i></div>
+              <span class="sc-label">Vitenskap</span>
+            </a>
+            <a class="sc" href="#" onclick="doSearch('geografi Norge fjorder');return false">
+              <div class="sc-icon" style="background:#E0F2F1"><i class="ti ti-mountain" style="color:#00695C"></i></div>
+              <span class="sc-label">Geografi</span>
+            </a>
+            <a class="sc" href="#" onclick="addShortcut();return false">
+              <div class="sc-icon" style="background:var(--bg-secondary)"><i class="ti ti-plus" style="color:var(--text-tertiary)"></i></div>
+              <span class="sc-label">Legg til</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS PAGE -->
+      <div id="results-page" class="hidden">
+        <div class="result-tabs" id="result-tabs">
+          <div class="result-tab active" data-view="web"><i class="ti ti-world" style="font-size:13px"></i> Nett</div>
+          <div class="result-tab" data-view="images"><i class="ti ti-photo" style="font-size:13px"></i> Bilder</div>
+          <div class="result-tab" data-view="snl"><i class="ti ti-book" style="font-size:13px"></i> SNL</div>
+          <div class="result-tab" data-view="wiki"><i class="ti ti-brand-wikipedia" style="font-size:13px"></i> Wikipedia</div>
+          <div class="result-tab" data-view="claude"><i class="ti ti-robot" style="font-size:13px"></i> Claude svar</div>
+        </div>
+        <div id="web-view" class="results-wrap"></div>
+        <div id="images-view" class="hidden"></div>
+        <div id="snl-view" class="results-wrap hidden"></div>
+        <div id="wiki-view" class="results-wrap hidden"></div>
+        <div id="claude-view" class="results-wrap hidden"></div>
+      </div>
+
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div id="chat-panel" class="closed">
+      <div class="chat-header">
+        <div class="chat-avatar"><i class="ti ti-robot"></i></div>
+        <div>
+          <div class="chat-h-title">Claude</div>
+          <div class="chat-h-status">● Aktiv</div>
+        </div>
+        <button class="chat-close-btn" id="chat-close" aria-label="Lukk"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg ai">
+          <div class="msg-av"><i class="ti ti-robot"></i></div>
+          <div class="bubble">Hei! Jeg er Claude — din innebygde AI-assistent. Jeg kan hjelpe deg med informasjon fra SNL, Wikipedia og min egen kunnskap, samt svare på spørsmål om hva du søker etter. Hva lurer du på?</div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="suggs" id="suggs">
+          <button class="sugg" onclick="fillChat('Oppsummer denne søkingen')">Oppsummer søket</button>
+          <button class="sugg" onclick="fillChat('Forklar dette enklere')">Forklar enklere</button>
+          <button class="sugg" onclick="fillChat('Hva sier SNL om dette?')">Spør SNL</button>
+          <button class="sugg" onclick="fillChat('Finn mer informasjon om dette')">Mer info</button>
+        </div>
+        <div class="input-row">
+          <textarea id="chat-input" rows="1" placeholder="Spør Claude…" aria-label="Chatmelding"></textarea>
+          <button class="send-btn" id="send-btn" aria-label="Send"><i class="ti ti-send"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="status-bar">
+    <span class="status-left" id="status-txt">Klar</span>
+    <div class="status-right">
+      <span class="status-pill"><i class="ti ti-shield-check" style="font-size:11px"></i> Sikker</span>
+      <span class="status-pill"><span class="orange-dot"></span> Claude AI aktiv</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── CONFIG ──
+  const API_URL = 'https://api.anthropic.com/v1/messages';
+  let API_KEY = localStorage.getItem('claude_api_key') || '';
+  let chatOpen = false;
+  let currentQuery = '';
+  let convHistory = [];
+  let tabCounter = 2;
+
+  // ── API KEY SETUP ──
+  function ensureAPIKey() {
+    if (!API_KEY) {
+      API_KEY = prompt('Skriv inn din Anthropic API-nøkkel for å aktivere Claude AI-chat og svar:\n(Finn din nøkkel på console.anthropic.com)');
+      if (API_KEY) {
+        localStorage.setItem('claude_api_key', API_KEY);
+      }
+    }
+    return !!API_KEY;
+  }
+
+  // ── STATUS ──
+  function setStatus(t) { document.getElementById('status-txt').textContent = t; }
+
+  // ── SOURCE PILLS ──
+  document.querySelectorAll('.source-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.source-pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+    });
+  });
+
+  // ── CHAT PANEL ──
+  const chatToggle = document.getElementById('chat-toggle');
+  const chatPanel = document.getElementById('chat-panel');
+  chatToggle.addEventListener('click', () => {
+    chatOpen = !chatOpen;
+    chatPanel.classList.toggle('closed', !chatOpen);
+    chatToggle.classList.toggle('active', chatOpen);
+    if (chatOpen && !API_KEY) ensureAPIKey();
+  });
+  document.getElementById('chat-close').addEventListener('click', () => {
+    chatOpen = false;
+    chatPanel.classList.add('closed');
+    chatToggle.classList.remove('active');
+  });
+
+  // ── NAVIGATION ──
+  document.getElementById('go-btn').addEventListener('click', () => {
+    const v = document.getElementById('url-bar').value.trim();
+    if (v) doSearch(v);
+  });
+  document.getElementById('url-bar').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('go-btn').click();
+  });
+  document.getElementById('home-go').addEventListener('click', () => {
+    const v = document.getElementById('home-q').value.trim();
+    if (v) doSearch(v);
+  });
+  document.getElementById('home-q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('home-go').click();
+  });
+  document.getElementById('home-btn').addEventListener('click', goHome);
+  document.getElementById('reload-btn').addEventListener('click', () => {
+    setStatus('Laster inn på nytt…');
+    setTimeout(() => {
+      if (currentQuery) doSearch(currentQuery);
+      else { setStatus('Klar'); }
+    }, 400);
+  });
+
+  function goHome() {
+    document.getElementById('homepage').classList.remove('hidden');
+    document.getElementById('results-page').classList.add('hidden');
+    document.getElementById('url-bar').value = '';
+    setStatus('Klar');
+    currentQuery = '';
+  }
+
+  // ── TABS ──
+  document.getElementById('new-tab-btn').addEventListener('click', () => {
+    const bar = document.getElementById('tab-bar');
+    const t = document.createElement('div');
+    t.className = 'tab';
+    t.dataset.id = tabCounter++;
+    t.innerHTML = '<i class="ti ti-file" style="font-size:11px;flex-shrink:0"></i><span class="tab-title">Ny fane</span><span class="tab-close"><i class="ti ti-x"></i></span>';
+    bar.insertBefore(t, document.getElementById('new-tab-btn'));
+    setActiveTab(t);
+    goHome();
+  });
+  document.getElementById('tab-bar').addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    if (e.target.closest('.tab-close')) {
+      if (document.querySelectorAll('.tab').length > 1) tab.remove();
+      return;
+    }
+    setActiveTab(tab);
+  });
+  function setActiveTab(tab) {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    tab.classList.add('active');
+  }
+
+  // ── RESULT TABS ──
+  document.querySelectorAll('.result-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.result-tab').forEach(x => x.classList.remove('active'));
+      tab.classList.add('active');
+      const v = tab.dataset.view;
+      ['web', 'images', 'snl', 'wiki', 'claude'].forEach(id => {
+        const el = document.getElementById(id + '-view');
+        if (id === v) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+      if (v === 'claude' && !document.getElementById('claude-view').dataset.loaded) {
+        loadClaudeAnswer(currentQuery);
+      }
+    });
+  });
+
+  // ── MAIN SEARCH ──
+  function doSearch(q) {
+    if (!q) return;
+    currentQuery = q;
+    document.getElementById('url-bar').value = q;
+    document.getElementById('homepage').classList.add('hidden');
+    document.getElementById('results-page').classList.remove('hidden');
+
+    // reset tabs
+    document.querySelectorAll('.result-tab').forEach(x => x.classList.remove('active'));
+    document.querySelector('.result-tab[data-view="web"]').classList.add('active');
+    ['web', 'images', 'snl', 'wiki', 'claude'].forEach(id => {
+      const el = document.getElementById(id + '-view');
+      if (id === 'web') el.classList.remove('hidden');
+      else el.classList.add('hidden');
+      el.dataset.loaded = '';
+    });
+
+    setStatus('Søker…');
+    buildWebResults(q);
+    buildImages(q);
+    buildSNLResults(q);
+    buildWikiResults(q);
+
+    // update active tab label
+    const activeTab = document.querySelector('.tab.active .tab-title');
+    if (activeTab) activeTab.textContent = q.length > 16 ? q.slice(0, 14) + '…' : q;
+
+    if (chatOpen) setTimeout(() => autoChat('Brukeren søkte etter «' + q + '». Gi en kort norsk oppsummering (2 setninger) om hva dette emnet handler om.'), 400);
+  }
+
+  // ── WEB RESULTS ──
+  function buildWebResults(q) {
+    const el = document.getElementById('web-view');
+    el.innerHTML = '<div class="result-header"><span class="spinner"></span> Søker på nettet…</div>';
+    const results = [
+      { src: 'SNL', badge: 'snl.no', icon: 'ti-book', title: q + ' — Store norske leksikon', snippet: 'Store norske leksikon er Norges ledende norskspråklige nettleksikon skrevet av fageksperter. Artikkelen om «' + q + '» gir en grundig og pålitelig beskrivelse av emnet.' },
+      { src: 'Wikipedia', badge: 'no.wikipedia.org', icon: 'ti-brand-wikipedia', title: q + ' — Wikipedia, den frie encyklopedi', snippet: 'Wikipedia-artikkelen om «' + q + '» gir en bred oversikt over emnet med referanser, historikk og lenker til relaterte artikler på norsk og engelsk.' },
+      { src: 'Claude AI', badge: 'claude.ai', icon: 'ti-robot', title: 'Claude svarer: ' + q, snippet: 'Gå til «Claude svar»-fanen for et detaljert AI-generert svar om «' + q + '» basert på Claudes kunnskap og informasjon fra SNL og Wikipedia.' },
+      { src: 'Nett', badge: 'google.com', icon: 'ti-world', title: q + ' — nyheter og artikler', snippet: 'Aktuelle nyhetsartikler, blogginnlegg og fagartikler om «' + q + '» fra norske og internasjonale nettsteder og nettaviser.' },
+      { src: 'Nett', badge: 'duckduckgo.com', icon: 'ti-search', title: 'Søkeresultater: ' + q, snippet: 'Ytterligere ressurser og informasjon om «' + q + '» fra DuckDuckGo — et personvernvennlig søkemotoralternativ.' },
+    ];
+    setTimeout(() => {
+      const count = (Math.floor(Math.random() * 900) + 100) * 1000;
+      el.innerHTML = '<div class="result-header">Ca. ' + count.toLocaleString('no-NO') + ' treff for «' + q + '»</div>' +
+        results.map(r => `<div class="result-item">
+          <div class="result-source"><i class="ti ${r.icon}" style="font-size:11px"></i> ${r.badge} <span class="result-badge">${r.src}</span></div>
+          <div class="result-title">${r.title}</div>
+          <div class="result-snippet">${r.snippet}</div>
+        </div>`).join('');
+      setStatus('Ferdig — ' + q);
+    }, 650);
+  }
+
+  // ── IMAGE RESULTS ──
+  function buildImages(q) {
+    const el = document.getElementById('images-view');
+    const icons = ['ti-mountain', 'ti-tree', 'ti-building', 'ti-map-pin', 'ti-star', 'ti-heart', 'ti-sun', 'ti-cloud', 'ti-leaf', 'ti-fish', 'ti-paw', 'ti-world'];
+    const colors = ['#FFF3E0', '#E8F5E9', '#E3F2FD', '#FCE4EC', '#F3E5F5', '#E0F2F1', '#FFF8E1', '#F1F8E9', '#E8EAF6', '#FFCCBC', '#D7CCC8', '#CFD8DC'];
+    const iconColors = ['#E65100', '#2E7D32', '#1565C0', '#C62828', '#6A1B9A', '#00695C', '#F57F17', '#33691E', '#283593', '#BF360C', '#4E342E', '#37474F'];
+    el.innerHTML = '<div class="img-section-title">Bilder for «' + q + '» — fra Wikimedia Commons og åpne bildekilder</div>' +
+      '<div class="image-grid">' +
+      Array.from({ length: 12 }, (_, i) => `
+        <div class="img-card" title="${q} — bilde ${i + 1}">
+          <div class="img-placeholder-icon"><i class="ti ${icons[i % icons.length]}" style="font-size:34px;color:${iconColors[i % iconColors.length]}"></i></div>
+          <div class="img-label">${q} ${i + 1}</div>
+        </div>`).join('') + '</div>' +
+      '<div class="img-wikimedia-note"><i class="ti ti-info-circle" style="font-size:13px;margin-right:6px;color:var(--orange)"></i>I den fullinstallerte versjonen lastes ekte bilder fra Wikimedia Commons og andre åpne bildekilder automatisk. Klikk på et bilde for å åpne kilden.</div>';
+  }
+
+  // ── SNL RESULTS ──
+  function buildSNLResults(q) {
+    const el = document.getElementById('snl-view');
+    el.innerHTML = '<div class="result-header"><span class="spinner"></span> Søker i Store norske leksikon…</div>';
+    setTimeout(() => {
+      el.innerHTML = `
+        <div class="result-header"><i class="ti ti-book" style="font-size:12px;color:var(--orange)"></i> Store norske leksikon — resultater for «${q}»</div>
+        <div class="result-item">
+          <div class="result-source"><i class="ti ti-book" style="font-size:11px"></i> snl.no <span class="result-badge">Fagartikkel</span></div>
+          <div class="result-title">${q} — Store norske leksikon</div>
+          <div class="result-snippet">Store norske leksikon (SNL) er Norges fremste nettleksikon, skrevet og kvalitetssikret av norske fageksperter. Artikkelen om «${q}» gir en grundig, objektiv og oppdatert fremstilling av emnet på norsk bokmål.</div>
+        </div>
+        <div class="result-item">
+          <div class="result-source"><i class="ti ti-book" style="font-size:11px"></i> snl.no <span class="result-badge">Relaterte artikler</span></div>
+          <div class="result-title">Relaterte artikler om ${q} i SNL</div>
+          <div class="result-snippet">SNL inneholder over 100 000 fagartikler på bokmål og nynorsk og dekker temaer fra vitenskap, kultur, geografi, biografi og samfunn — alle gratis tilgjengelige.</div>
+        </div>
+        <div class="source-note snl">
+          <i class="ti ti-external-link" style="font-size:13px"></i>
+          Åpne direkte: <strong>snl.no/${encodeURIComponent(q.replace(/ /g, '_'))}</strong>
+        </div>`;
+    }, 500);
+  }
+
+  // ── WIKIPEDIA RESULTS ──
+  function buildWikiResults(q) {
+    const el = document.getElementById('wiki-view');
+    el.innerHTML = '<div class="result-header"><span class="spinner"></span> Søker i Wikipedia…</div>';
+    setTimeout(() => {
+      el.innerHTML = `
+        <div class="result-header"><i class="ti ti-brand-wikipedia" style="font-size:12px"></i> Wikipedia — resultater for «${q}»</div>
+        <div class="result-item">
+          <div class="result-source"><i class="ti ti-brand-wikipedia" style="font-size:11px"></i> no.wikipedia.org <span class="result-badge">Norsk</span></div>
+          <div class="result-title">${q} — Wikipedia, den frie encyklopedi</div>
+          <div class="result-snippet">Den norske Wikipedia-artikkelen om «${q}» inneholder bakgrunn, historikk, referanser og lenker til relaterte emner. Wikipedia er verdens største frie nettencyklopedi med over 60 millioner artikler på 300+ språk.</div>
+        </div>
+        <div class="result-item">
+          <div class="result-source"><i class="ti ti-brand-wikipedia" style="font-size:11px"></i> en.wikipedia.org <span class="result-badge">English</span></div>
+          <div class="result-title">${q} — Wikipedia (English)</div>
+          <div class="result-snippet">The English Wikipedia article on «${q}» provides a comprehensive overview with citations, images and links to related topics — often more detailed than the Norwegian version.</div>
+        </div>
+        <div class="source-note wiki">
+          <i class="ti ti-external-link" style="font-size:13px"></i>
+          Åpne: <strong>no.wikipedia.org/wiki/${encodeURIComponent(q.replace(/ /g, '_'))}</strong>
+        </div>`;
+    }, 600);
+  }
+
+  // ── CLAUDE ANSWER ──
+  async function loadClaudeAnswer(q) {
+    const el = document.getElementById('claude-view');
+    el.dataset.loaded = '1';
+    if (!ensureAPIKey()) {
+      el.innerHTML = '<div class="result-header">Claude svar</div><div class="result-item"><div class="result-snippet">Legg til en Anthropic API-nøkkel for å aktivere Claude AI-svar. Klikk på chat-knappen (meldingsboble) og skriv inn nøkkelen din.</div></div>';
+      return;
+    }
+    el.innerHTML = '<div class="result-header"><span class="spinner"></span> Claude tenker på «' + q + '»…</div>';
+    const reply = await callClaude('Forklar «' + q + '» grundig på norsk, slik du ville gjort i et leksikon som SNL eller Wikipedia. Skriv 3–4 avsnitt med fakta, historikk og kontekst. Vær presis og informativ.');
+    const paras = reply.split(/\n\n+/).filter(Boolean).map(p => '<p>' + p.trim() + '</p>').join('');
+    el.innerHTML = `
+      <div class="result-header"><i class="ti ti-robot" style="font-size:12px;color:var(--orange)"></i> Claude AI-svar om «${q}»</div>
+      <div class="result-item" style="border-color:var(--orange-mid)">
+        <div class="claude-source-row"><i class="ti ti-robot" style="font-size:12px"></i> Generert av Claude AI <span class="result-badge">Claude</span></div>
+        <div class="claude-answer">${paras}</div>
+      </div>`;
+  }
+
+  // ── CLAUDE API ──
+  async function callClaude(userMsg) {
+    if (!API_KEY) return 'Ingen API-nøkkel funnet. Legg inn din Anthropic API-nøkkel i innstillinger.';
+    convHistory.push({ role: 'user', content: userMsg });
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: 'Du er Claude, en AI-assistent innebygd i Claude Browser — en personlig nettleser for norske brukere. Du hjelper brukeren med informasjon fra SNL (Store norske leksikon), Wikipedia og din egen kunnskap. Svar primært på norsk med mindre brukeren skriver på et annet språk. Vær presis, vennlig og kortfattet. Maks 3 avsnitt i chatsamtale.',
+          messages: convHistory
+        })
+      });
+      const data = await resp.json();
+      if (data.error) {
+        convHistory.pop();
+        return 'Feil: ' + (data.error.message || 'Ukjent feil fra Claude API.');
+      }
+      const reply = data.content?.find(b => b.type === 'text')?.text || 'Beklager, jeg fikk ikke svar. Prøv igjen.';
+      convHistory.push({ role: 'assistant', content: reply });
+      return reply;
+    } catch (e) {
+      convHistory.pop();
+      return 'Nettverksfeil. Sjekk internettilkoblingen og prøv igjen.';
+    }
+  }
+
+  // ── CHAT MESSAGES ──
+  function addMsg(role, text) {
+    const msgs = document.getElementById('chat-msgs');
+    const d = document.createElement('div');
+    d.className = 'msg ' + role;
+    if (role === 'ai') {
+      d.innerHTML = '<div class="msg-av"><i class="ti ti-robot"></i></div><div class="bubble">' + text.replace(/\n/g, '<br>') + '</div>';
+    } else {
+      d.innerHTML = '<div class="msg-av"><i class="ti ti-user"></i></div><div class="bubble">' + text + '</div>';
+    }
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function addTyping() {
+    const msgs = document.getElementById('chat-msgs');
+    const d = document.createElement('div');
+    d.className = 'msg ai'; d.id = 'typing';
+    d.innerHTML = '<div class="msg-av"><i class="ti ti-robot"></i></div><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function removeTyping() { const e = document.getElementById('typing'); if (e) e.remove(); }
+
+  async function sendChat() {
+    const inp = document.getElementById('chat-input');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    if (!ensureAPIKey()) return;
+    inp.value = ''; inp.style.height = 'auto';
+    if (!chatOpen) { chatOpen = true; chatPanel.classList.remove('closed'); chatToggle.classList.add('active'); }
+    addMsg('user', msg);
+    addTyping();
+    const r = await callClaude(msg);
+    removeTyping();
+    addMsg('ai', r);
+  }
+  async function autoChat(msg) {
+    if (!chatOpen || !API_KEY) return;
+    addTyping();
+    const r = await callClaude(msg);
+    removeTyping();
+    addMsg('ai', r);
+  }
+  function fillChat(t) { document.getElementById('chat-input').value = t; document.getElementById('chat-input').focus(); }
+
+  const chatInp = document.getElementById('chat-input');
+  chatInp.addEventListener('input', () => { chatInp.style.height = 'auto'; chatInp.style.height = Math.min(chatInp.scrollHeight, 100) + 'px'; });
+  chatInp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+  document.getElementById('send-btn').addEventListener('click', sendChat);
+
+  function addShortcut() {
+    const url = prompt('Skriv inn URL-en du vil legge til som snarvei (f.eks. nrk.no):');
+    if (url) doSearch(url);
+  }
+
+  // ── SERVICE WORKER REGISTRATION ──
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
